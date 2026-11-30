@@ -49,8 +49,8 @@ class CrosswordCell:
 
 CONTROLS = [
     ("letters", "fill the square and move on"),
-    ("space", "switch across / down"),
-    ("enter / tab", "next unfinished word"),
+    ("space", "next square in the word"),
+    ("enter / tab", "next word"),
     ("shift+tab", "previous word"),
     ("backspace", "delete"),
     ("arrows", "move or switch direction"),
@@ -285,6 +285,10 @@ class CrosswordController:
         self.record = record
         # Resume the timer where the player left off
         self.start_time = time.time() - record["progress"].get("elapsed", 0)
+        # Start on the first empty square, or the end of 1-Across if all full
+        order = [(w, True) for w in puzzle.across_words] + [(w, False) for w in puzzle.down_words]
+        word, across = next(((w, a) for w, a in order if self.first_empty(w)), order[0])
+        self.go_to(self.first_empty(word) or word[-1], across)
 
     def save_progress(self, elapsed: float):
         store.save_progress(self.record, {
@@ -306,27 +310,24 @@ class CrosswordController:
         self.puzzle.cursor_row, self.puzzle.cursor_col = cell
         self.puzzle.cursor_h = across
 
-    def toggle_cursor_direction(self):
-        i, j = self.puzzle.cursor_row, self.puzzle.cursor_col
-        if self.puzzle.word_at(i, j, not self.puzzle.cursor_h):
-            self.puzzle.cursor_h = not self.puzzle.cursor_h
-
     def first_empty(self, word):
         return next((cell for cell in word if self.puzzle.is_empty(*cell)), None)
 
     def next_word(self, step: int = 1):
-        """Go to the next (or previous, step=-1) word with an empty square,
-        or simply the next word once the grid is full."""
+        """Go to the next (or previous, step=-1) word in clue order, finished
+        or not: to its first empty square, or its last square if it's full,
+        ready to be deleted and retyped."""
         order = [(w, True) for w in self.puzzle.across_words] + [(w, False) for w in self.puzzle.down_words]
         current = (self.puzzle.current_word(), self.puzzle.cursor_h)
         index = order.index(current) if current in order else -1
-        candidates = [order[(index + step * k) % len(order)] for k in range(1, len(order) + 1)]
-        for word, across in candidates:
-            empty = self.first_empty(word)
-            if empty:
-                return self.go_to(empty, across)
-        word, across = candidates[0]
-        self.go_to(word[0], across)
+        word, across = order[(index + step) % len(order)]
+        self.go_to(self.first_empty(word) or word[-1], across)
+
+    def next_cell(self):
+        """Step to the next square in the current word, looping to its start."""
+        word = self.puzzle.current_word()
+        index = word.index((self.puzzle.cursor_row, self.puzzle.cursor_col))
+        self.go_to(word[(index + 1) % len(word)], self.puzzle.cursor_h)
 
     def type_letter(self, letter: str):
         word = self.puzzle.current_word()
@@ -378,8 +379,10 @@ class CrosswordController:
         timer_seconds = current_time - self.start_time
         if self.puzzle.is_solved:
             message = "Congratulations!"
-        else:
+        elif self.puzzle.cursor_h:
             message = str(self.puzzle.cursor_cell().across_clue)
+        else:
+            message = str(self.puzzle.cursor_cell().down_clue)
 
         self.puzzle.update_display(
             stdscr,
@@ -419,7 +422,7 @@ class CrosswordController:
                     elif key == curses.KEY_BTAB:  # Shift-Tab
                         self.next_word(step=-1)
                     elif key == ord(" "):
-                        self.toggle_cursor_direction()
+                        self.next_cell()
                     elif 0 <= key < 256 and curses.ascii.isalpha(key):
                         self.type_letter(chr(key))
                     elif key == curses.KEY_UP:
