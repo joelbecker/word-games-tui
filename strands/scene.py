@@ -1,5 +1,6 @@
 import curses
 import curses.ascii
+from typing import Optional
 
 import info_panel
 import store
@@ -14,13 +15,14 @@ CONTROLS = [
     ("letters", "type a word"),
     ("enter", "guess"),
     ("backspace", "delete a letter"),
+    ("1", "hint"),
     ("0", "controls"),
     ("ctrl+c", "back to menu"),
 ]
 
 
 class StrandsGame:
-    def __init__(self, puzzle: dict, found: list):
+    def __init__(self, puzzle: dict, found: list, hint: Optional[str] = None):
         self.board = [row.upper() for row in puzzle["board"]]
         self.rows, self.cols = len(self.board), len(self.board[0])
         self.clue = puzzle["clue"]
@@ -28,6 +30,7 @@ class StrandsGame:
         self.answers = {w.upper(): [tuple(c) for c in coords] for w, coords in puzzle["theme_words"].items()}
         self.answers[self.spangram] = [tuple(c) for c in puzzle["spangram_coords"]]
         self.found = [w for w in found if w in self.answers]
+        self.hint = hint if hint in self.answers and hint not in self.found else None
         self.buffer = ""
         self.placements = []    # Every path on the board that spells the placeable part of the buffer
         self.placeable = 0      # How many leading letters of the buffer fit on the board
@@ -94,6 +97,20 @@ class StrandsGame:
         self.buffer = self.buffer[:-1]
         self._update_placements()
 
+    def give_hint(self) -> bool:
+        """Highlight the letters of an unfound theme word (location only).
+        The spangram is hinted only when it's the last word left.
+        Returns True if a new hint was given."""
+        if self.is_complete:
+            return False
+        if self.hint:
+            self.message = "Find the hinted word first"
+            return False
+        unfound = [w for w in self.answers if w not in self.found]
+        self.hint = next((w for w in unfound if w != self.spangram), unfound[0])
+        self.message = ""
+        return True
+
     def guess(self) -> bool:
         """Returns True if a new word was found."""
         word, placeable = self.buffer, self.placeable
@@ -105,6 +122,8 @@ class StrandsGame:
         elif word in self.answers:
             self.found.append(word)
             self.just_found = word
+            if word == self.hint:
+                self.hint = None
             if self.is_complete:
                 self.message = "You found all the theme words!"
             elif word == self.spangram:
@@ -159,6 +178,11 @@ class StrandsGame:
                 cell_attrs[cell] = color
             self._connectors(self.answers[word], color, connectors)
 
+        # A hinted word's letters, without the path between them
+        if self.hint:
+            for cell in self.answers[self.hint]:
+                cell_attrs[cell] = utils.Palette.teal() | curses.A_REVERSE
+
         # Placements of the current string: highlighted letters, bold connectors
         for path in self.placements:
             for cell in path:
@@ -200,7 +224,8 @@ def strands_scene(stdscr):
     if record is None:
         return placeholder_scene(stdscr, NO_PUZZLE_MESSAGE)
 
-    game = StrandsGame(record["puzzle"], record["progress"].get("found", []))
+    progress = record["progress"]
+    game = StrandsGame(record["puzzle"], progress.get("found", []), progress.get("hint"))
     if game.is_complete:
         game.message = "You found all the theme words!"
     game.update_display(stdscr)
@@ -215,7 +240,10 @@ def strands_scene(stdscr):
                 info_panel.show_controls(stdscr, "Strands", CONTROLS, utils.Palette.teal())
             elif key in (curses.KEY_ENTER, 10, 13):
                 if game.guess():
-                    store.save_progress(record, {"found": game.found})
+                    store.save_progress(record, {"found": game.found, "hint": game.hint})
+            elif key == ord('1'):
+                if game.give_hint():
+                    store.save_progress(record, {"found": game.found, "hint": game.hint})
             elif 0 <= key < 256 and curses.ascii.isalpha(key):
                 if not game.type_letter(chr(key)):
                     continue  # Not a valid next letter: ignore it
