@@ -52,6 +52,8 @@ just reset   # delete saved puzzles and progress (or: just reset <game>); keeps 
 ## Layout
 
 - `main.py`: the menu; lists the games as `WordGame(name, scene_fn, color)`.
+  On the menu only, ctrl+U runs `git pull --ff-only` in the app's folder and,
+  if anything changed, restarts the app (`os.execv`) to load the new code.
 - `<game>/scene.py`: the game logic class plus a `<game>_scene(stdscr)` loop.
   `<game>/scrape.py` holds the puzzle fetching and a `load_<game>_data(stdscr)`
   that runs it behind `loading_scene.run_loading_animation`.
