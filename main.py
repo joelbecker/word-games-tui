@@ -6,6 +6,7 @@ from typing import Callable
 from dataclasses import dataclass
 
 from wordle.scene import wordle_scene
+from quordle.scene import quordle_scene
 from mini.scene import mini_scene
 from connections.scene import connections_scene
 from spellingbee.scene import spellingbee_scene
@@ -38,6 +39,7 @@ def main(stdscr):
     
     games = [
         WordGame("wordle", wordle_scene, Palette.green()),
+        WordGame("quordle", quordle_scene, Palette.orange()),
         WordGame("connections", connections_scene, Palette.purple()),
         WordGame("mini", mini_scene, Palette.blue()),
         WordGame("strands", strands_scene, Palette.teal()),

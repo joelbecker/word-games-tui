@@ -1,6 +1,6 @@
 # word-games-tui
 
-A curses app for playing daily word games (Wordle, Connections, Mini, Strands,
+A curses app for playing daily word games (Wordle, Quordle, Connections, Mini, Strands,
 Spelling Bee, Parseword) in a terminal. The real target is a **BlackBerry Key2
 running Termux (Android 8)** with a physical keyboard, so "works on my Mac" is
 not the end of the story.
@@ -81,6 +81,11 @@ just reset   # delete saved puzzles and progress (or: just reset <game>); keeps 
   - `parseword/game.py` is a port of the site's move generators (synonyms,
     selection/deletion, reverse, anagram, cycle, container, charade, hidden word).
   - There's no score and no hints. Undo is unlimited, and the puzzle locks once solved.
+- **Quordle**: four Wordle boards, 9 guesses, answers drawn at random from
+  `wordle/answers.txt` (seeded by date). Boards are 2x2 when there are 23 rows,
+  else four in a row. Each keyboard key is the letter plus a braille pip whose
+  dots (in the boards' 2x2 order) mark the unsolved boards holding that letter;
+  letters in no unsolved answer are gray.
 - **Strands**: any letters can be typed. Letters past the longest part that can
   be placed on the board are shown in gray, as Spelling Bee does with letters
   not in the puzzle.
@@ -97,7 +102,7 @@ driving the real app:
 - Run `python3 main.py` in a pty (`pty.fork`) with `TERM=xterm-256color`,
   `LINES=24` and `COLUMNS=60` (or narrower). Send keystrokes with short delays,
   then render the output with `pyte` and check the text and colours.
-  - Menu order: wordle, connections, mini, strands, spellingbee, parseword
+  - Menu order: wordle, quordle, connections, mini, strands, spellingbee, parseword
     (`j` x N, then Enter).
   - Delete is `\x7f`.
 - Install `pyte` in a scratch venv, not in the project.

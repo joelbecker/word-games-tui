@@ -49,6 +49,9 @@ def providers_for(game: str) -> list:
     if game == "wordle":
         from wordle.scrape import MashableWordleProvider, RandomWordleProvider
         return [NytProvider(), MashableWordleProvider(), RandomWordleProvider()]
+    if game == "quordle":
+        from quordle.scrape import RandomQuordleProvider
+        return [RandomQuordleProvider()]
     if game == "connections":
         from connections.scrape import MashableConnectionsProvider
         return [NytProvider(), MashableConnectionsProvider()]

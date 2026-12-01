@@ -128,6 +128,10 @@ class Palette:
         return curses.color_pair(38)
 
     @staticmethod
+    def orange():
+        return curses.color_pair(209)
+
+    @staticmethod
     def white():
         return curses.color_pair(253)
 

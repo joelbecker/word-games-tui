@@ -4,6 +4,7 @@
 
 Currently implemented:
 * Wordle
+* Quordle
 * Connections
 * Spelling Bee
 * Mini
@@ -28,6 +29,7 @@ Each game gets one puzzle per day from the first provider that has one:
 | Game | Providers, best first |
 |---|---|
 | Wordle | NYT, Mashable, random (seeded by date) |
+| Quordle | random (four Wordle answers, seeded by date) |
 | Connections | NYT, Mashable |
 | Spelling Bee | NYT, random (seeded by date) |
 | Mini | NYT, [CrossShare daily mini](https://crosshare.org/dailyminis) |
